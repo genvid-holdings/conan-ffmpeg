@@ -156,7 +156,7 @@ class FFMpegConan(ConanFile):
         if self.options.sdl2:
             self.requires.add("sdl2/2.0.9@bincrafters/stable")
         if self.options.x264:
-            self.requires.add("libx264/20190605@bincrafters/stable")
+            self.requires.add("libx264/20190605@genvidtech/1.20.1")
         if self.options.x265:
             self.requires.add("libx265/3.0@bincrafters/stable")
         if self.options.vpx:
@@ -224,6 +224,11 @@ class FFMpegConan(ConanFile):
             tools.replace_in_file(os.path.join(self._source_subfolder, 'configure'),
                                   'check_lib openssl openssl/ssl.h SSL_library_init -lssl -lcrypto -lws2_32 -lgdi32 ||',
                                   'check_lib openssl openssl/ssl.h OPENSSL_init_ssl %s || ' % openssl_libraries)
+        
+        if self.options.x264 and not self.options['x264'].gpl:
+            cfgfile = os.path.join(self._source_subfolder, 'configure')
+            tools.replace_in_file(cfgfile, 'libx264\n', '')
+            tools.replace_in_file(cfgfile, 'EXTERNAL_LIBRARY_LIST="\n', 'EXTERNAL_LIBRARY_LIST="\nlibx264\n')
 
     def build(self):
         self._patch_sources()
@@ -291,7 +296,8 @@ class FFMpegConan(ConanFile):
             args.append('--enable-libwebp' if self.options.webp else '--disable-libwebp')
             args.append('--enable-openssl' if self.options.openssl else '--disable-openssl')
 
-            if self.options.x264 or self.options.x265 or self.options.postproc:
+            x264_gpl = self.options.x264 and self.options['libx264'].gpl
+            if x264_gpl or self.options.x265 or self.options.postproc:
                 args.append('--enable-gpl')
 
             if self.options.fdk_aac:
