@@ -198,6 +198,11 @@ class FFMpegConan(ConanFile):
             self.output.warn('copy .pc file %s' % os.path.basename(pc_name))
             shutil.copy(pc_name, new_pc)
             tools.replace_prefix_in_pc_file(new_pc, root)
+        
+        if self.options.x264 and not self.options['x264'].gpl:
+            cfgfile = os.path.join(self._source_subfolder, 'configure')
+            tools.replace_in_file(cfgfile, 'libx264\n', '')
+            tools.replace_in_file(cfgfile, 'EXTERNAL_LIBRARY_LIST="\n', 'EXTERNAL_LIBRARY_LIST="\nlibx264\n')
 
     def build(self):
         if self.is_msvc or self.is_mingw:
@@ -248,7 +253,8 @@ class FFMpegConan(ConanFile):
             args.append('--enable-libmp3lame' if self.options.mp3lame else '--disable-libmp3lame')
             args.append('--enable-libfdk-aac' if self.options.fdk_aac else '--disable-libfdk-aac')
 
-            if self.options.x264 or self.options.x265 or self.options.postproc:
+            x264_gpl = self.options.x264 and self.options['libx264'].gpl
+            if x264_gpl or self.options.x265 or self.options.postproc:
                 args.append('--enable-gpl')
 
             if self.options.fdk_aac:
